@@ -1,0 +1,97 @@
+{
+  "modelName": "StormSlice-SAR-v3-ASEAN-VN-yolo11n",
+  "baseWeights": "yolo11n.pt",
+  "teacherLabeler": "yolo11x.pt (conf>=0.36, ASEAN+VN train only)",
+  "gpuUsed": "Tesla T4",
+  "imgsz": 768,
+  "epochs": 30,
+  "datasetSources": [
+    "ASEAN + Vietnam 3-Region Open CC/PD Flood Photos & Videos (Vietnam, Indonesia, Philippines, Thailand, Malaysia, Cambodia/Laos/Myanmar + USCG flood rescue boats)",
+    "AFO (Aerial Dataset of Floating Objects - jgasienica/afo-dataset)",
+    "VisDrone2019-DET (Ultralytics Official)",
+    "Tropical Storm Rain Physical Augmentation (ASEAN+VN + AFO)"
+  ],
+  "trainImages": 6774,
+  "valImages": 839,
+  "testImages": 2124,
+  "aseanVnStats": {
+    "regionalTrainLabeled": 340,
+    "regionalTrainRainAug": 296,
+    "regionalTrainBgNeg": 51,
+    "byCountryTrain": {
+      "vietnam": 89,
+      "indonesia": 91,
+      "malaysia": 37,
+      "uscg_rescue_ref": 14,
+      "philippines": 65,
+      "thailand": 30,
+      "mekong_neighbors": 14
+    },
+    "aseanHeldOutEval": {
+      "images": 74,
+      "person": 170,
+      "boat": 1,
+      "vehicle": 35
+    }
+  },
+  "totalBoundingBoxes": {
+    "0": 1619,
+    "1": 69,
+    "2": 677
+  },
+  "metrics": {
+    "mAP50": 0.755,
+    "mAP50_95": 0.4426,
+    "precision": 0.8262,
+    "recall": 0.6957
+  },
+  "perClass": {
+    "person": {
+      "mAP50": 0.5274,
+      "mAP50_95": 0.2123
+    },
+    "boat": {
+      "mAP50": 0.9728,
+      "mAP50_95": 0.626
+    },
+    "vehicle": {
+      "mAP50": 0.7647,
+      "mAP50_95": 0.4893
+    }
+  },
+  "testMetrics": {
+    "mAP50": 0.5988,
+    "mAP50_95": 0.3253,
+    "precision": 0.6971,
+    "recall": 0.5605,
+    "perClass": {
+      "person": {
+        "mAP50": 0.2978,
+        "mAP50_95": 0.1019,
+        "precision": 0.6116,
+        "recall": 0.2642
+      },
+      "boat": {
+        "mAP50": 0.787,
+        "mAP50_95": 0.452,
+        "precision": 0.6793,
+        "recall": 0.7724
+      },
+      "vehicle": {
+        "mAP50": 0.7115,
+        "mAP50_95": 0.4222,
+        "precision": 0.8004,
+        "recall": 0.6449
+      }
+    }
+  },
+  "classes": {
+    "0": "person",
+    "1": "boat",
+    "2": "vehicle"
+  },
+  "trainedAtUtc": "2026-12-05T17:51:55Z",
+  "onnxFp32SizeMb": 10.7,
+  "onnxCpuLatencyMs": 139.5,
+  "onnxInt8SizeMb": 3.09
+}

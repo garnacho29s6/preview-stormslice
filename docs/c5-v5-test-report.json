@@ -1,0 +1,107 @@
+{
+  "note": "Actual Linux ORT predictions, Pillow letterbox and NumPy NMS equivalent to project preprocessing; not full server/Mac test. Codec metrics compare reconstructed mask to AI/assisted mask, not ground truth. Seed points manually selected on this image.",
+  "baseline_water_pct": 0.63,
+  "assisted_water_pct": 22.96,
+  "actual_yolo_candidates": 10,
+  "refinement": {
+    "added_water_pixels": 74102,
+    "suggested_water_pct": 22.33,
+    "method": "operator-seeded color/texture (unverified)"
+  },
+  "budgets": [
+    {
+      "budget": 1200,
+      "bytes": 1142,
+      "objects": 10,
+      "possible_contact": 6,
+      "encoding": "grid",
+      "grid": [
+        38,
+        21
+      ],
+      "encode_ms": 387.0,
+      "codec_miou": 0.6185559139729622,
+      "pixel_agreement": 0.8226604697145061,
+      "water_iou": 0.7396329178382447,
+      "weighted_iou": 0.611069121352884,
+      "per_class_iou": {
+        "1": 0.7396329178382447,
+        "2": 0.5386603266487492,
+        "3": 0.5453794100934966,
+        "4": 0.8137639221323927,
+        "5": 0.6512879232179928,
+        "6": 0.5904897090134847,
+        "7": 0.4506771888663752
+      }
+    },
+    {
+      "budget": 600,
+      "bytes": 596,
+      "objects": 10,
+      "possible_contact": 6,
+      "encoding": "grid",
+      "grid": [
+        21,
+        12
+      ],
+      "encode_ms": 351.4,
+      "codec_miou": 0.4739087075345143,
+      "pixel_agreement": 0.7380793065200617,
+      "water_iou": 0.6321412132435585,
+      "weighted_iou": 0.46371783403625894,
+      "per_class_iou": {
+        "1": 0.6321412132435585,
+        "2": 0.33840229090550017,
+        "3": 0.4210632808943295,
+        "4": 0.7025145041106436,
+        "5": 0.5355634892101369,
+        "6": 0.352068345323741,
+        "7": 0.3356078290536901
+      }
+    },
+    {
+      "budget": 300,
+      "bytes": 277,
+      "objects": 8,
+      "possible_contact": 6,
+      "encoding": "none",
+      "grid": [],
+      "encode_ms": 315.5,
+      "codec_miou": 0.0,
+      "pixel_agreement": 0.03993356963734568,
+      "water_iou": 0.0,
+      "weighted_iou": 0.0,
+      "per_class_iou": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      }
+    },
+    {
+      "budget": 160,
+      "bytes": 144,
+      "objects": 3,
+      "possible_contact": 3,
+      "encoding": "none",
+      "grid": [],
+      "encode_ms": 232.6,
+      "codec_miou": 0.0,
+      "pixel_agreement": 0.03993356963734568,
+      "water_iou": 0.0,
+      "weighted_iou": 0.0,
+      "per_class_iou": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      }
+    }
+  ]
+}

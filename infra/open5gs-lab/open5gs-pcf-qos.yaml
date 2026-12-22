@@ -1,0 +1,46 @@
+# Open5GS PCF & Slice Policy Profile for StormSlice-5G
+# Maps CAMARA QoD "QOS_MISSION_CRITICAL_SAR" -> S-NSSAI (SST=1, SD=010911), 5QI=70, ARP=1
+db_uri: mongodb://10.33.0.10/open5gs
+
+pcf:
+  sbi:
+    server:
+      - address: 10.33.0.20
+        port: 7777
+  metrics:
+    server:
+      - address: 10.33.0.20
+        port: 9091
+
+stormslice_policy_profiles:
+  - name: QOS_MISSION_CRITICAL_SAR
+    s_nssai:
+      sst: 1
+      sd: "010911"
+    5qi: 70
+    arp:
+      priority_level: 1
+      pre_emption_capability: MAY_PREEMPT
+      pre_emption_vulnerability: NOT_PREEMPTABLE
+    gbr_uplink: "25 Mbps"
+    mbr_uplink: "35 Mbps"
+    max_cell_prb_ratio: 0.40
+  - name: CITIZEN_SOS_LIFELINE
+    s_nssai:
+      sst: 1
+      sd: "010114"
+    5qi: 69
+    arp:
+      priority_level: 2
+      pre_emption_capability: NOT_PREEMPT
+      pre_emption_vulnerability: NOT_PREEMPTABLE
+    mbr_uplink: "256 kbps"
+  - name: CIVILIAN_ROAMING_SHAPED
+    s_nssai:
+      sst: 1
+      sd: "000001"
+    5qi: 9
+    arp:
+      priority_level: 9
+      pre_emption_vulnerability: PREEMPTABLE
+    mbr_uplink: "150 kbps"

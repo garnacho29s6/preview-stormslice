@@ -1,0 +1,190 @@
+# ==============================================================================
+# StormSlice-5G — Complete Isolated 5G SA Core (Open5GS 2.7.2) + UERANSIM 3.2.6
+# ==============================================================================
+# 100% isolated software lab inside Docker/WSL2 (PLMN 999-70, zero RF emission,
+# fully compliant with Vietnam Authority of Radio Frequency Management rules).
+#
+# Start:  docker compose -f infra/open5gs-lab/docker-compose.yml up -d
+# Verify: docker exec stormslice-ue-sar ping -I uesimtun0 -c 3 10.33.0.50
+# ==============================================================================
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: stormslice-mongo
+    restart: always
+    volumes:
+      - ./init_subscriber.js:/docker-entrypoint-initdb.d/init_subscriber.js:ro
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.10
+
+  nrf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-nrf
+    restart: on-failure
+    command: open5gs-nrfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.11
+
+  scp:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-scp
+    restart: on-failure
+    depends_on: [nrf]
+    command: open5gs-scpd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.12
+
+  udr:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-udr
+    restart: always
+    user: "0:0"
+    depends_on: [mongo, scp]
+    entrypoint: ["sh", "-c", "sleep 8 && sed -i 's|mongodb://localhost/open5gs|mongodb://10.33.0.10/open5gs|g' /opt/open5gs/etc/open5gs/udr.yaml && exec open5gs-udrd"]
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.13
+
+  udm:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-udm
+    restart: on-failure
+    depends_on: [scp, udr]
+    command: open5gs-udmd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.14
+
+  ausf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-ausf
+    restart: on-failure
+    depends_on: [scp, udm]
+    command: open5gs-ausfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.15
+
+  pcf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-pcf
+    restart: always
+    user: "0:0"
+    depends_on: [mongo, scp]
+    entrypoint: ["sh", "-c", "sleep 8 && sed -i 's|mongodb://localhost/open5gs|mongodb://10.33.0.10/open5gs|g' /opt/open5gs/etc/open5gs/pcf.yaml && exec open5gs-pcfd"]
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.16
+
+  bsf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-bsf
+    restart: on-failure
+    depends_on: [scp]
+    command: open5gs-bsfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.17
+
+  nssf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-nssf
+    restart: on-failure
+    depends_on: [scp]
+    command: open5gs-nssfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.18
+
+  upf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-upf
+    restart: on-failure
+    user: "0:0"
+    privileged: true
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv4.ip_forward=1
+    entrypoint:
+      - sh
+      - -c
+      - |
+        ip tuntap add name ogstun mode tun || true
+        ip addr add 10.45.0.1/16 dev ogstun || true
+        ip link set ogstun up
+        iptables-legacy -t nat -C POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE 2>/dev/null || iptables-legacy -t nat -A POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE || iptables -t nat -A POSTROUTING -s 10.45.0.0/16 ! -o ogstun -j MASQUERADE || true
+        exec open5gs-upfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.20
+
+  amf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-amf
+    restart: on-failure
+    depends_on: [scp, ausf, udm, pcf, nssf]
+    command: open5gs-amfd
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.21
+
+  smf:
+    image: gradiant/open5gs:2.7.2
+    container_name: stormslice-smf
+    restart: on-failure
+    user: "0:0"
+    depends_on: [scp, upf, pcf]
+    entrypoint: ["sh", "-c", "sleep 2 && sed -i 's|address: upf|address: 10.33.0.20|g; s|freeDiameter:|#freeDiameter:|g' /opt/open5gs/etc/open5gs/smf.yaml && exec open5gs-smfd"]
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.22
+
+  mec-server:
+    image: gradiant/ueransim:3.2.6
+    container_name: stormslice-mec
+    restart: on-failure
+    entrypoint: ["iperf3", "-s", "-p", "5201"]
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.50
+
+  gnb:
+    image: gradiant/ueransim:3.2.6
+    container_name: stormslice-gnb
+    restart: on-failure
+    depends_on: [amf, smf, upf]
+    entrypoint: ["sh", "-c", "sleep 9 && exec nr-gnb -c /etc/ueransim/gnb-n78.yaml"]
+    volumes:
+      - ./ueransim-gnb-n78.yaml:/etc/ueransim/gnb-n78.yaml:ro
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.30
+
+  ue-sar:
+    image: gradiant/ueransim:3.2.6
+    container_name: stormslice-ue-sar
+    restart: on-failure
+    user: "0:0"
+    privileged: true
+    depends_on: [gnb, mec-server]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    entrypoint: ["sh", "-c", "sleep 24 && exec nr-ue -c /etc/ueransim/ue-sar.yaml"]
+    volumes:
+      - ./ueransim-ue-sar.yaml:/etc/ueransim/ue-sar.yaml:ro
+      - ./tc_netem_rain_fade.sh:/usr/local/bin/tc_netem_rain_fade.sh:ro
+    networks:
+      core5g:
+        ipv4_address: 10.33.0.40
+
+networks:
+  core5g:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.33.0.0/24

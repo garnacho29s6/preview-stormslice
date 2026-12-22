@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StormSlice-5G — Android UAV Field Test &amp; Video Verification Console</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --elev: #16223a;
+      --border: #233554;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0b1222;
+      border-bottom: 1px solid var(--border);
+    }
+    .title h1 { font-size: 16px; color: #fff; }
+    .kicker { font-family: var(--mono); font-size: 10.5px; color: var(--blue); font-weight: 700; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    button, .btn-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover, .btn-lbl:hover { border-color: var(--blue); background: #1e2e4d; }
+    button.primary { background: #059669; border-color: #10b981; }
+    button.danger { background: #b91c1c; border-color: #ef4444; }
+    button.active { background: rgba(56,189,248,0.22); border-color: var(--blue); }
+
+    .conn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 16px;
+      background: #0d1628;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .conn-bar code {
+      background: #060a12;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #6ee7b7;
+    }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10.5px;
+      border: 1px solid var(--border);
+      background: #17233a;
+      color: var(--amber);
+    }
+    .pill.ok { color: #6ee7b7; border-color: var(--green); background: rgba(16,185,129,0.16); }
+
+    main {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 14px 18px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+    }
+    h2 {
+      font-size: 12.5px;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 8px;
+    }
+    .sec { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .sec:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .row label { font-size: 12px; color: #cbd5e1; }
+    input[type="text"], input[type="number"], select {
+      background: #080d18;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .w-full { width: 100%; }
+    .w-sm { width: 96px; }
+
+    .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .box {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .box-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #121d33;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    #liveImg {
+      display: block;
+      width: 100%;
+      height: 310px;
+      object-fit: contain;
+      background: #05080f;
+    }
+    #map { width: 100%; height: 310px; background: #070d18; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+    }
+    .kpi span { display: block; font-size: 10.5px; color: var(--muted); }
+    .kpi strong { font-family: var(--mono); font-size: 14px; color: #fff; }
+    .kpi .sub { font-family: var(--mono); font-size: 10px; color: var(--blue); margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
+    th, td { padding: 7px 8px; border: 1px solid var(--border); text-align: left; }
+    th { background: var(--elev); color: #cbd5e1; }
+    .good { color: #6ee7b7; font-weight: 700; }
+    .warn { color: #fcd34d; font-weight: 700; }
+    .muted-note { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <div class="kicker">STORMSLICE-5G • THƯ MỤC KIỂM THỬ THỰC ĐỊA ANDROID &amp; VIDEO UAV</div>
+      <h1>Kết Nối Điện Thoại Android (Camera + IP + GPS) • Khoảng Cách UAV • Tọa Độ Đối Chiếu</h1>
+    </div>
+    <div class="toolbar">
+      <span class="pill" id="wsPill">WS: CONNECTING</span>
+      <button type="button" id="btnScanAdb">Quét USB ADB</button>
+      <button type="button" id="btnAdbRev">Bật ADB Reverse</button>
+      <a class="btn-lbl" href="/api/logs/export.csv">Xuất CSV Nhật ký (<span id="logCount">0</span>)</a>
+      <button type="button" id="btnClearLogs">Xóa Log</button>
+    </div>
+  </header>
+
+  <div class="conn-bar">
+    <div>
+      Mở trên Chrome Android (Wi-Fi): <code id="wifiUrl">--</code>
+      &nbsp;|&nbsp; Qua cáp USB (ADB): <code id="usbUrl">--</code>
+    </div>
+    <div id="adbSummary" style="color:#94a3b8">ADB: đang kiểm tra...</div>
+  </div>
+
+  <main>
+    <!-- CỘT TRÁI: NGUỒN ĐẦU VÀO, CẤU HÌNH UAV & ĐIỂM ĐỐI CHIẾU -->
+    <aside class="panel">
+      <div class="sec">
+        <h2>1. Nguồn đầu vào (Android / Video mẫu)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+          <button type="button" class="primary" id="btnRunDemoVideo">Chạy Video UAV Mẫu</button>
+          <label class="btn-lbl" for="fileVideo">Mở Video .MP4...</label>
+          <input type="file" id="fileVideo" accept="video/*" hidden />
+          <label class="btn-lbl" for="fileImg">Ảnh thử...</label>
+          <input type="file" id="fileImg" accept="image/*" hidden />
+          <button type="button" class="danger" id="btnStopLocal" style="display:none">Dừng Video</button>
+        </div>
+
+        <div class="muted-note" style="margin-bottom:6px">
+          Hoặc kết nối app <strong>IP Webcam</strong> trên Android (<code>http://&lt;IP-điện-thoại&gt;:8080/video</code>):
+        </div>
+        <div style="display:flex;gap:5px">
+          <input type="text" id="inpIpCamUrl" class="w-full" placeholder="http://192.168.x.x:8080/video" />
+          <button type="button" id="btnIpCamStart">Nối</button>
+          <button type="button" id="btnIpCamStop">Ngắt</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>2. Mô hình AI &amp; Quyền riêng tư</h2>
+        <div class="row">
+          <label for="selModel">Hồ sơ YOLO11</label>
+          <select id="selModel">
+            <option value="sar_uav_3class" selected>YOLO11s-SAR v4 768px (Mặc định — Dual+ByteTrack)</option>
+            <option value="sar_sahi_fusion">SAHI Fusion v4 (V4 768px + COCO — Siêu nhạy)</option>
+            <option value="sar_uav_int8">YOLO11s-SAR v4 INT8 (9.9 MB Edge)</option>
+            <option value="sar_uav_v3">YOLO11-SAR v3 768px (Tiền nhiệm — ~44ms)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="chkPrivacy" checked /> Che mặt NĐ 13/2023 tại biên</label>
+          <select id="selView" style="width:92px">
+            <option value="rgb">RGB</option>
+            <option value="thermal">FLIR Nhiệt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>3. Tham số UAV &amp; Góc Camera</h2>
+        <div class="row">
+          <label for="inpAlt">Độ cao UAV / Tầng (m)</label>
+          <input type="number" id="inpAlt" class="w-sm" value="18" min="0.5" max="300" step="0.5" />
+        </div>
+        <div class="row">
+          <label for="inpPitch">Góc chúc camera (°)</label>
+          <input type="number" id="inpPitch" class="w-sm" value="-35" min="-89" max="10" step="1" />
+        </div>
+        <div class="row">
+          <label for="inpHeading">Hướng la bàn (°)</label>
+          <input type="number" id="inpHeading" class="w-sm" value="35" min="0" max="360" step="1" />
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="chkOverrideSensors" /> Ghi đè cảm biến điện thoại</label>
+        </div>
+        <div class="row">
+          <label for="inpFallbackLat">GPS mặc định (Video)</label>
+          <div style="display:flex;gap:4px">
+            <input type="number" id="inpFallbackLat" style="width:82px" value="22.5835" step="0.0001" />
+            <input type="number" id="inpFallbackLon" style="width:82px" value="103.9130" step="0.0001" />
+          </div>
+        </div>
+        <button type="button" class="w-full" id="btnApplyCfg">Áp dụng cấu hình UAV</button>
+      </div>
+
+      <div class="sec">
+        <h2>4. Tọa độ đối chiếu (Ground Truth)</h2>
+        <div class="muted-note" style="margin-bottom:6px">
+          Click trực tiếp lên bản đồ hoặc nhập tọa độ thật của người/mục tiêu để hệ thống đo sai số định vị (mét):
+        </div>
+        <div class="row">
+          <input type="number" id="inpRefLat" style="width:48%" placeholder="Ref Lat (VD 22.5841)" step="0.00001" />
+          <input type="number" id="inpRefLon" style="width:48%" placeholder="Ref Lon (VD 103.9124)" step="0.00001" />
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="primary" style="flex:1" id="btnSetRef">Đặt điểm đối chiếu</button>
+          <button type="button" id="btnClearRef">Xóa</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CỘT PHẢI: CAMERA LIVE + BẢN ĐỒ ĐỐI CHIẾU + KPI + BẢNG KHOẢNG CÁCH -->
+    <section class="panel">
+      <div class="kpi-row">
+        <div class="kpi">
+          <span>IP &amp; Thiết bị Android</span>
+          <strong id="kpiIp">Chờ kết nối</strong>
+          <div class="sub" id="kpiDevice">--</div>
+        </div>
+        <div class="kpi">
+          <span>GPS UAV (Điện thoại)</span>
+          <strong id="kpiGps">--</strong>
+          <div class="sub" id="kpiGpsSrc">--</div>
+        </div>
+        <div class="kpi">
+          <span>Góc chúc / La bàn / Cao</span>
+          <strong id="kpiPose">--</strong>
+          <div class="sub" id="kpiCamara">CAMARA Verify: --</div>
+        </div>
+        <div class="kpi">
+          <span>Phát hiện AI / Độ trễ</span>
+          <strong id="kpiTargets">0 mục tiêu</strong>
+          <div class="sub" id="kpiYolo">YOLO: -- ms • ROI: -- KB</div>
+        </div>
+        <div class="kpi">
+          <span>UAV ↔ Điểm đối chiếu</span>
+          <strong id="kpiRefDist">--</strong>
+          <div class="sub" id="kpiRefErr">Sai số mục tiêu: --</div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="box">
+          <div class="box-hdr">
+            <span>KHUNG HÌNH NHẬN DIỆN (ANDROID LIVE / VIDEO UAV)</span>
+            <span id="frameBadge">FRAME #0</span>
+          </div>
+          <img id="liveImg" alt="Chờ khung hình từ điện thoại Android hoặc Video mẫu UAV..." />
+        </div>
+
+        <div class="box">
+          <div class="box-hdr">
+            <span>BẢN ĐỒ ĐỐI CHIẾU TỌA ĐỘ (CLICK ĐỂ ĐẶT ĐIỂM ĐỐI CHIẾU)</span>
+            <span id="mapHint">Vàng=UAV • Đỏ=Người • Lục=Đối chiếu</span>
+          </div>
+          <div id="map"></div>
+        </div>
+      </div>
+
+      <h2 style="margin-bottom:6px">Bảng đo khoảng cách tới UAV &amp; đối chiếu tọa độ từng mục tiêu</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Đối tượng</th>
+              <th>Độ tin cậy</th>
+              <th>Cách UAV (Xiên)</th>
+              <th>Cách mặt đất</th>
+              <th>Thị giác (Pinhole)</th>
+              <th>Góc phương vị</th>
+              <th>Tọa độ ước lượng (±CEP)</th>
+              <th>Sai số đối chiếu</th>
+              <th>Phương pháp</th>
+            </tr>
+          </thead>
+          <tbody id="targetTableBody">
+            <tr><td colspan="10" style="color:#94a3b8;text-align:center">Mở URL trên điện thoại Android hoặc bấm "Chạy Video UAV Mẫu" để bắt đầu đo kiểm.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <video id="localVideo" playsinline muted loop style="display:none"></video>
+  <canvas id="localCap" width="640" height="360" style="display:none"></canvas>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    "use strict";
+    let map = null;
+    let uavMarker = null;
+    let refMarker = null;
+    let targetLayer = null;
+    let mapCentered = false;
+    let localTimer = null;
+    let localInFlight = false;
+
+    function initMap() {
+      if (typeof L === "undefined") return;
+      map = L.map("map", { attributionControl: false }).setView([22.5835, 103.9130], 16);
+      const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(map);
+      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 });
+      L.control.layers({ "Vệ tinh": sat, "OSM": osm }, null, { position: "bottomleft" }).addTo(map);
+      targetLayer = L.layerGroup().addTo(map);
+
+      map.on("click", async (ev) => {
+        const lat = Number(ev.latlng.lat.toFixed(6));
+        const lon = Number(ev.latlng.lng.toFixed(6));
+        document.getElementById("inpRefLat").value = lat;
+        document.getElementById("inpRefLon").value = lon;
+        await setReferenceCoord(lat, lon);
+      });
+    }
+
+    function renderMap(packet) {
+      if (!map) return;
+      const u = packet.uav;
+      targetLayer.clearLayers();
+
+      if (Number.isFinite(u.lat) && Number.isFinite(u.lon)) {
+        if (!uavMarker) {
+          uavMarker = L.circleMarker([u.lat, u.lon], {
+            radius: 8, color: "#070b14", weight: 2, fillColor: "#fde047", fillOpacity: 1,
+          }).bindTooltip("UAV / Điện thoại Android").addTo(map);
+        } else {
+          uavMarker.setLatLng([u.lat, u.lon]);
+        }
+        if (!mapCentered) {
+          map.setView([u.lat, u.lon], 17);
+          mapCentered = true;
+        }
+        // GPS accuracy ring around phone
+        L.circle([u.lat, u.lon], {
+          radius: Math.max(2, u.gps_accuracy_m || 5),
+          color: "#fde047", weight: 1, dashArray: "4 4", fillOpacity: 0.05,
+        }).addTo(targetLayer);
+      }
+
+      if (packet.referenceCoord && Number.isFinite(packet.referenceCoord.lat)) {
+        const r = packet.referenceCoord;
+        if (!refMarker) {
+          refMarker = L.circleMarker([r.lat, r.lon], {
+            radius: 7, color: "#fff", weight: 2, fillColor: "#10b981", fillOpacity: 1,
+          }).bindTooltip("Điểm đối chiếu (Ground Truth)").addTo(map);
+        } else {
+          refMarker.setLatLng([r.lat, r.lon]);
+        }
+        if (Number.isFinite(u.lat) && Number.isFinite(u.lon)) {
+          L.polyline([[u.lat, u.lon], [r.lat, r.lon]], { color: "#10b981", weight: 1.5, dashArray: "5 5" }).addTo(targetLayer);
+        }
+      } else if (refMarker) {
+        map.removeLayer(refMarker);
+        refMarker = null;
+      }
+
+      (packet.targets || []).forEach((t) => {
+        if (!Number.isFinite(t.lat) || !Number.isFinite(t.lon)) return;
+        const col = (t.yolo_classes || []).includes("person") ? "#ef4444" : "#38bdf8";
+        L.circleMarker([t.lat, t.lon], {
+          radius: 6, color: "#fff", weight: 1.5, fillColor: col, fillOpacity: 0.9,
+        })
+          .bindTooltip(`${t.id} • Cách UAV ${t.slant_distance_m}m • ±${t.cep_meters}m`)
+          .addTo(targetLayer);
+        if (Number.isFinite(t.cep_meters)) {
+          L.circle([t.lat, t.lon], { radius: t.cep_meters, color: col, weight: 1, fillOpacity: 0.1 }).addTo(targetLayer);
+        }
+        if (Number.isFinite(u.lat) && Number.isFinite(u.lon)) {
+          L.polyline([[u.lat, u.lon], [t.lat, t.lon]], { color: col, weight: 2 }).addTo(targetLayer);
+        }
+      });
+    }
+
+    function renderPacket(packet) {
+      if (!packet || !packet.vision) return;
+      const u = packet.uav;
+      const v = packet.vision;
+      document.getElementById("liveImg").src = v.frameDataUrl;
+      document.getElementById("frameBadge").textContent = `FRAME #${packet.frameSeq} • ${packet.source}`;
+      document.getElementById("kpiIp").textContent = u.phone_ip || "--";
+      document.getElementById("kpiDevice").textContent = u.device_name || "--";
+      document.getElementById("kpiGps").textContent =
+        u.lat != null && u.lon != null ? `${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}` : "Chưa khóa GPS";
+      document.getElementById("kpiGpsSrc").textContent = `${u.gps_source} (±${u.gps_accuracy_m}m)`;
+      document.getElementById("kpiPose").textContent = `${u.gimbal_pitch_deg}° / ${u.heading_deg}° / ${u.altitude_m}m`;
+
+      const camRes = packet.camaraLocationCheck?.verificationResult || "--";
+      document.getElementById("kpiCamara").textContent = `CAMARA Verify: ${camRes}`;
+      document.getElementById("kpiTargets").textContent = `${(packet.targets || []).length} mục tiêu`;
+      document.getElementById("kpiYolo").textContent = `YOLO: ${v.yoloInferenceMs} ms • ROI: ${v.semanticTotalKb} KB`;
+      document.getElementById("kpiRefDist").textContent =
+        packet.uavToRefMeters != null ? `${packet.uavToRefMeters} m` : "Chưa đặt";
+
+      const errs = (packet.targets || []).map((t) => t.ref_coord_error_m).filter((x) => Number.isFinite(x));
+      document.getElementById("kpiRefErr").textContent = errs.length
+        ? `Sai số gần nhất: ${Math.min(...errs)} m`
+        : "Click bản đồ đặt điểm ĐC";
+
+      const tbody = document.getElementById("targetTableBody");
+      if (!packet.targets || !packet.targets.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="color:#94a3b8;text-align:center">Khung hình sạch — chưa phát hiện người / thuyền / xe.</td></tr>';
+      } else {
+        tbody.innerHTML = packet.targets
+          .map((t) => {
+            const coordTxt = t.lat != null && t.lon != null ? `${t.lat}, ${t.lon} (±${t.cep_meters}m)` : "Chưa có GPS";
+            const errTxt = t.ref_coord_error_m != null ? `<span class="${t.ref_coord_error_m <= 10 ? "good" : "warn"}">${t.ref_coord_error_m} m</span>` : "--";
+            return `<tr>
+              <td><strong>${t.id}</strong></td>
+              <td>${(t.yolo_classes || []).join("+")}</td>
+              <td>${Math.round(t.confidence * 100)}%</td>
+              <td class="good">${t.slant_distance_m} m</td>
+              <td>${t.ground_distance_m} m</td>
+              <td>${t.visual_distance_m} m</td>
+              <td>${t.bearing_deg}°</td>
+              <td>${coordTxt}</td>
+              <td>${errTxt}</td>
+              <td>${t.distance_method}</td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      const cnt = Number(document.getElementById("logCount").textContent || 0) + Math.max(1, (packet.targets || []).length);
+      document.getElementById("logCount").textContent = String(cnt);
+      renderMap(packet);
+    }
+
+    async function loadInfo() {
+      const res = await fetch("/api/info");
+      const info = await res.json();
+      document.getElementById("wifiUrl").textContent = info.mobileWifiUrl;
+      document.getElementById("usbUrl").textContent = info.mobileUsbUrl;
+      document.getElementById("logCount").textContent = String(info.logCount || 0);
+
+      const adbEl = document.getElementById("adbSummary");
+      if (!info.adb.adbAvailable) {
+        adbEl.textContent = "ADB: chưa cài (dùng Wi-Fi HTTPS hoặc chạy install_adb.ps1)";
+      } else if (!info.adb.devices.length) {
+        adbEl.textContent = "ADB: sẵn sàng — chưa thấy máy Android cắm USB";
+      } else {
+        const d = info.adb.devices[0];
+        adbEl.innerHTML = `<span style="color:#6ee7b7">ADB USB: ${d.brand || ""} ${d.model || d.serial} • IP ${d.primaryIp || "--"} • Pin ${d.batteryPct ?? "--"}%</span>`;
+        if (d.primaryIp && !document.getElementById("inpIpCamUrl").value) {
+          document.getElementById("inpIpCamUrl").value = `http://${d.primaryIp}:8080/video`;
+        }
+      }
+    }
+
+    async function applyUavConfig() {
+      const body = {
+        altitudeM: Number(document.getElementById("inpAlt").value),
+        pitchDeg: Number(document.getElementById("inpPitch").value),
+        headingDeg: Number(document.getElementById("inpHeading").value),
+        overrideAltitude: document.getElementById("chkOverrideSensors").checked,
+        overridePitch: document.getElementById("chkOverrideSensors").checked,
+        overrideHeading: document.getElementById("chkOverrideSensors").checked,
+        fallbackLat: Number(document.getElementById("inpFallbackLat").value),
+        fallbackLon: Number(document.getElementById("inpFallbackLon").value),
+        modelProfile: document.getElementById("selModel").value,
+        privacyMaskEnabled: document.getElementById("chkPrivacy").checked,
+      };
+      await fetch("/api/uav-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    async function setReferenceCoord(lat, lon) {
+      await fetch("/api/reference", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lat, lon }),
+      });
+    }
+
+    function stopLocalVideo() {
+      if (localTimer) clearInterval(localTimer);
+      localTimer = null;
+      localInFlight = false;
+      const vid = document.getElementById("localVideo");
+      vid.pause();
+      vid.removeAttribute("src");
+      document.getElementById("btnStopLocal").style.display = "none";
+    }
+
+    async function startLocalVideo(url, label) {
+      stopLocalVideo();
+      await applyUavConfig();
+      const vid = document.getElementById("localVideo");
+      vid.src = url;
+      vid.loop = true;
+      await vid.play();
+      document.getElementById("btnStopLocal").style.display = "inline-flex";
+
+      const pump = async () => {
+        if (localInFlight || !vid.videoWidth) return;
+        localInFlight = true;
+        try {
+          const cap = document.getElementById("localCap");
+          cap.width = 640;
+          cap.height = Math.max(240, Math.round((vid.videoHeight / vid.videoWidth) * 640));
+          cap.getContext("2d").drawImage(vid, 0, 0, cap.width, cap.height);
+          const dataUrl = cap.toDataURL("image/jpeg", 0.82);
+          await fetch("/api/ingest/frame", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              imageDataUrl: dataUrl,
+              source: "VIDEO_REPLAY",
+              deviceName: label,
+              viewMode: document.getElementById("selView").value,
+            }),
+          });
+        } finally {
+          localInFlight = false;
+        }
+      };
+      pump();
+      localTimer = setInterval(pump, 450);
+    }
+
+    function connectWs() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws/console`);
+      const pill = document.getElementById("wsPill");
+      ws.onopen = () => {
+        pill.textContent = "WS: LIVE";
+        pill.classList.add("ok");
+      };
+      ws.onmessage = (ev) => {
+        const pkt = JSON.parse(ev.data);
+        if (pkt.type === "field_frame") renderPacket(pkt);
+      };
+      ws.onclose = () => {
+        pill.textContent = "WS: RECONNECTING";
+        pill.classList.remove("ok");
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    // Bind events
+    document.getElementById("btnScanAdb").addEventListener("click", loadInfo);
+    document.getElementById("btnAdbRev").addEventListener("click", async () => {
+      const res = await fetch("/api/adb/reverse", { method: "POST" });
+      const data = await res.json();
+      alert(data.ok ? `Đã bật USB ADB Reverse! Mở trên Chrome Android: ${data.mobileUsbUrl}` : `Lỗi ADB: ${data.error}`);
+      loadInfo();
+    });
+    document.getElementById("btnApplyCfg").addEventListener("click", applyUavConfig);
+    document.getElementById("selModel").addEventListener("change", applyUavConfig);
+    document.getElementById("chkPrivacy").addEventListener("change", applyUavConfig);
+    document.getElementById("btnRunDemoVideo").addEventListener("click", () =>
+      startLocalVideo("/api/sample-video/flood_uav_demo.mp4", "Video UAV Bão Lũ Mẫu")
+    );
+    document.getElementById("btnStopLocal").addEventListener("click", stopLocalVideo);
+    document.getElementById("fileVideo").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (f) startLocalVideo(URL.createObjectURL(f), `Video: ${f.name}`);
+    });
+    document.getElementById("fileImg").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      stopLocalVideo();
+      const rd = new FileReader();
+      rd.onload = async () => {
+        await applyUavConfig();
+        await fetch("/api/ingest/frame", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageDataUrl: rd.result,
+            source: "IMAGE_TEST",
+            deviceName: `Ảnh: ${f.name}`,
+            viewMode: document.getElementById("selView").value,
+          }),
+        });
+      };
+      rd.readAsDataURL(f);
+    });
+    document.getElementById("btnIpCamStart").addEventListener("click", async () => {
+      const url = document.getElementById("inpIpCamUrl").value.trim();
+      if (!url) return alert("Nhập URL luồng IP Webcam trên điện thoại Android!");
+      stopLocalVideo();
+      await applyUavConfig();
+      await fetch("/api/ipcam/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ streamUrl: url }),
+      });
+    });
+    document.getElementById("btnIpCamStop").addEventListener("click", () =>
+      fetch("/api/ipcam/stop", { method: "POST" })
+    );
+    document.getElementById("btnSetRef").addEventListener("click", () => {
+      const lat = parseFloat(document.getElementById("inpRefLat").value);
+      const lon = parseFloat(document.getElementById("inpRefLon").value);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) setReferenceCoord(lat, lon);
+    });
+    document.getElementById("btnClearRef").addEventListener("click", () => {
+      document.getElementById("inpRefLat").value = "";
+      document.getElementById("inpRefLon").value = "";
+      setReferenceCoord(null, null);
+    });
+    document.getElementById("btnClearLogs").addEventListener("click", async () => {
+      await fetch("/api/logs/clear", { method: "POST" });
+      document.getElementById("logCount").textContent = "0";
+    });
+
+    initMap();
+    loadInfo();
+    connectWs();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 1
+names: ['flood']
+
+roboflow:
+  workspace: cafer-yahi
+  project: flood-detect-gtvdk
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/cafer-yahi/flood-detect-gtvdk/dataset/1

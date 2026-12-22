@@ -1,0 +1,81 @@
+{
+	"DETAILS": {
+	"NAME": "Doodleverse/Segmentation Zoo/Seg2Map Res-UNet models for FloodNet/10-class segmentation of RGB 768x512 UAV images.",
+    "DATE": "2023-01-24",
+    "URL":"10.5281/zenodo.7566810",
+    "CITATION":"Buscombe, D. (2022) Doodleverse/Segmentation Zoo/Seg2Map Res-UNet models for FloodNet/10-class segmentation of RGB 768x512 UAV images. Zenodo data release 10.5281/zenodo.7566810",
+    "QUERIES": "https://github.com/Doodleverse/segmentation_zoo/issues",
+    "CREDIT":"Daniel Buscombe, @MARDAScience",
+    "INTENDED_PURPOSE":"High-resolution (UAV) image segmentation",
+    "KEYWORDS": {
+      "1": "image segmentation",
+      "2": "The Doodleverse",
+      "3": "Residual UNet",
+      "4": "UAV",
+	  "5": "semantic segmentation",
+	  "6": "land use / land cover",
+	  "7": "Seg2Map",
+	  "8": "Machine Learning"
+    }
+	},  
+	"DATASET": {
+		"NAME": "FloodNet: A High Resolution Aerial Imagery Dataset for Post Flood Scene Understanding", 
+    "SOURCE": "https://github.com/BinaLab/FloodNet-Challenge-EARTHVISION2021",
+    "CITATION": "Rahnemoonfar, M., Chowdhury, T., Sarkar, A., Varshney, D., Yari, M. and Murphy, R.R., 2021. Floodnet: A high resolution aerial imagery dataset for post flood scene understanding. IEEE Access, 9, pp.89644-89654.",
+    "NUMBER_LABELED_IMAGES": 1895,
+		"CLASSES": {
+			"0": "Background",
+			"1": "Building Flooded",
+			"2": "Building Non-Flooded",
+			"3": "Road Flooded",
+			"4": "Road Non-Flooded",
+			"5": "Water",
+			"6": "Tree",
+			"7": "Vehicle",
+			"8": "Pool",
+			"9": "Grass"
+		},
+		"N_DATA_BANDS": 3,
+    "BAND_NAMES": {
+      "0": "red",
+      "1": "green",
+      "2": "blue"
+    }
+	},
+	"MODEL": {
+	"NAME": "resunet",
+    "KERNEL":9,
+    "STRIDE":2,
+    "FILTERS":6    
+	},
+	"TRAINING": {
+    "BATCH_SIZE": 24,
+    "DROPOUT":0.1,
+    "DROPOUT_CHANGE_PER_LAYER":0.0,
+    "DROPOUT_TYPE":"standard",
+    "USE_DROPOUT_ON_UPSAMPLING":false,
+    "LOSS":"dice",
+	"PATIENCE": 10,
+	"MAX_EPOCHS": 100,
+	"VALIDATION_SPLIT": 0.5,
+	"RAMPUP_EPOCHS": 20,
+	"SUSTAIN_EPOCHS": 0.0,
+	"EXP_DECAY": 0.9,
+	"START_LR":  1e-7,
+	"MIN_LR": 1e-7,
+	"MAX_LR": 1e-4,
+	"MODE": "all"	 
+	},
+	"AUGMENTATION": {
+    "AUGMENTATION_USED": true,
+	"AUG_ROT": 5,
+	"AUG_ZOOM": 0.05,
+	"AUG_WIDTHSHIFT": 0.05,
+	"AUG_HEIGHTSHIFT": 0.05,
+	"AUG_HFLIP": true,
+	"AUG_VFLIP": false,
+	"AUG_LOOPS": 10,
+	"AUG_COPIES": 5
+	}     
+}
+

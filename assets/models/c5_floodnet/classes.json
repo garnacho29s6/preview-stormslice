@@ -1,0 +1,33 @@
+{
+  "source": "Doodleverse FloodNet ResUNet v13",
+  "doi": "10.5281/zenodo.7566810",
+  "source_h5_md5": "ce2ee9ced81e0ba2003ab441e36dd009",
+  "classes": [
+    "background",
+    "building_flooded",
+    "building_non_flooded",
+    "road_flooded",
+    "road_non_flooded",
+    "water",
+    "tree",
+    "vehicle",
+    "pool",
+    "grass"
+  ],
+  "preprocess": "rgb-global-standardize-512x768-v1",
+  "input_shape": [
+    1,
+    3,
+    512,
+    768
+  ],
+  "output": "nchw-softmax",
+  "output_shape": [
+    1,
+    10,
+    512,
+    768
+  ],
+  "conversion": "FP32 direct graph and weights from Keras 2.10 H5; runtime checked on Linux ORT 1.21; TensorFlow numerical parity not yet checked",
+  "preprocess_note": "Standardize then resize is documented by Doodleverse; exact training preprocessing implementation not independently recovered."
+}

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StormSlice-5G — Android UAV Node (Camera + GPS + IP)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #10192b;
+      --border: #233554;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      padding: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hdr h1 { font-size: 15px; color: var(--blue); }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #162238;
+      color: var(--amber);
+    }
+    .pill.live { color: #6ee7b7; border-color: var(--green); background: rgba(16,185,129,0.18); }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    #camVideo, #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #overlayCanvas { pointer-events: none; }
+    .hud-chip {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+    .btn-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+    button {
+      padding: 11px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #16243d;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary { background: #059669; border-color: #10b981; }
+    button.danger { background: #b91c1c; border-color: #ef4444; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+    }
+    .card h2 { font-size: 11.5px; color: var(--blue); text-transform: uppercase; margin-bottom: 5px; }
+    .kv { font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.55; color: #cbd5e1; }
+    .kv strong { color: #fff; }
+    .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .field input, .field select {
+      width: 115px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #080f1d;
+      color: #fff;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .targets-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .warn-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h1>StormSlice-5G • Android UAV Node</h1>
+    <span class="pill" id="statusPill">SẴN SÀNG</span>
+  </div>
+
+  <div class="warn-box" id="warnBox"></div>
+
+  <div class="stage">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="overlayCanvas" width="640" height="400"></canvas>
+    <div class="hud-chip" id="hudChip">Chờ bật Camera &amp; GPS...</div>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" id="btnToggleStream">BẮT ĐẦU PHÁT UAV</button>
+    <button type="button" id="btnFlipCam">Đổi Cam</button>
+    <button type="button" id="btnSnap">Gửi 1 khung</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Mạng &amp; Thiết bị Android</h2>
+      <div class="kv">
+        IP điện thoại: <strong id="valIp">--</strong><br/>
+        Khung đã gửi: <strong id="valSeq">0</strong><br/>
+        YOLO / ROI: <strong id="valYolo">-- ms / -- KB</strong><br/>
+        Mục tiêu: <strong id="valTargets">0</strong>
+      </div>
+      <div class="field">
+        <label for="selFps">Tốc độ gửi</label>
+        <select id="selFps">
+          <option value="1000">1 FPS</option>
+          <option value="500" selected>2 FPS</option>
+          <option value="280">3.5 FPS</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>GPS &amp; Cảm biến UAV</h2>
+      <div class="kv">
+        GPS: <strong id="valGps">Đang tìm...</strong><br/>
+        Sai số GPS: <strong id="valAcc">-- m</strong><br/>
+        La bàn / Góc chúc: <strong id="valOrient">0° / -35°</strong>
+      </div>
+      <div class="field">
+        <label for="inpAlt">Độ cao máy (m)</label>
+        <input type="number" id="inpAlt" value="15" min="0.5" max="300" step="0.5" />
+      </div>
+    </div>
+  </div>
+
+  <div class="targets-box" id="targetsBox">
+    Chưa phát hiện người/xuồng. Hãy hướng camera điện thoại về phía người cần kiểm thử (cầm tay đặt độ cao ~1.6 m hoặc đứng trên tầng cao đặt độ cao ~15 m).
+  </div>
+
+  <canvas id="captureCanvas" width="640" height="360" style="display:none"></canvas>
+
+  <script>
+    "use strict";
+    const videoEl = document.getElementById("camVideo");
+    const overlay = document.getElementById("overlayCanvas");
+    const capCanvas = document.getElementById("captureCanvas");
+    const statusPill = document.getElementById("statusPill");
+    const warnBox = document.getElementById("warnBox");
+    const hudChip = document.getElementById("hudChip");
+
+    const state = {
+      streaming: false,
+      facingMode: "environment",
+      stream: null,
+      timer: null,
+      inFlight: false,
+      lat: null,
+      lon: null,
+      accM: 8.0,
+      gpsSource: "UNSET",
+      headingDeg: 0.0,
+      pitchDeg: -35.0,
+      hasOrient: false,
+      phoneIp: "--",
+      deviceName: (navigator.userAgent.match(/Android[^;)]+;\s*([^)]+)\)/)?.[1] || "Android Phone").slice(0, 32),
+    };
+
+    function showWarn(msg) {
+      warnBox.style.display = msg ? "block" : "none";
+      warnBox.textContent = msg || "";
+    }
+
+    async function initCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showWarn("Trình duyệt không mở được Camera (cần chạy qua HTTPS Wi-Fi hoặc USB adb reverse http://127.0.0.1:8766/mobile).");
+        return false;
+      }
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: state.facingMode }, width: { ideal: 640 }, height: { ideal: 360 } },
+          audio: false,
+        });
+        videoEl.srcObject = state.stream;
+        await videoEl.play();
+        showWarn("");
+        return true;
+      } catch (err) {
+        showWarn("Lỗi mở camera: " + err.message);
+        return false;
+      }
+    }
+
+    function initSensors() {
+      if ("geolocation" in navigator) {
+        navigator.geolocation.watchPosition(
+          (pos) => {
+            state.lat = Number(pos.coords.latitude.toFixed(6));
+            state.lon = Number(pos.coords.longitude.toFixed(6));
+            state.accM = Number((pos.coords.accuracy || 8).toFixed(1));
+            state.gpsSource = "BROWSER_GPS";
+            document.getElementById("valGps").textContent = `${state.lat}, ${state.lon}`;
+            document.getElementById("valAcc").textContent = `±${state.accM} m`;
+          },
+          (err) => {
+            document.getElementById("valGps").textContent = "Chưa khóa (" + err.code + ")";
+          },
+          { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
+        );
+      }
+
+      const onOrient = (ev) => {
+        if (typeof ev.alpha === "number") {
+          state.headingDeg = Math.round((360 - ev.alpha) % 360);
+          state.hasOrient = true;
+        }
+        if (typeof ev.beta === "number") {
+          // Phone upright looking at horizon ~90 deg -> pitch 0; tilted downward ~45 deg -> pitch -45
+          const p = Math.max(-88, Math.min(10, Math.round(ev.beta - 90)));
+          state.pitchDeg = p;
+          state.hasOrient = true;
+        }
+        document.getElementById("valOrient").textContent = `${state.headingDeg}° / ${state.pitchDeg}°`;
+      };
+      window.addEventListener("deviceorientationabsolute", onOrient, true);
+      window.addEventListener("deviceorientation", onOrient, true);
+    }
+
+    function drawOverlay(targets, resStr) {
+      const [rw, rh] = (resStr || "640x360").split("x").map(Number);
+      const cw = overlay.width;
+      const ch = overlay.height;
+      const ctx = overlay.getContext("2d");
+      ctx.clearRect(0, 0, cw, ch);
+
+      const sx = cw / Math.max(rw || 640, 1);
+      const sy = ch / Math.max(rh || 360, 1);
+
+      (targets || []).forEach((t) => {
+        const [x1, y1, x2, y2] = t.bbox;
+        const bx = x1 * sx;
+        const by = y1 * sy;
+        const bw = (x2 - x1) * sx;
+        const bh = (y2 - y1) * sy;
+        const col = (t.classes || []).includes("person") ? "#10b981" : "#38bdf8";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        const lbl = `${t.id} ${Math.round(t.confidence * 100)}% • ${t.slantDistanceM}m`;
+        ctx.font = "bold 12px ui-monospace, monospace";
+        const tw = ctx.measureText(lbl).width + 8;
+        ctx.fillStyle = "rgba(7,11,20,0.85)";
+        ctx.fillRect(bx, Math.max(0, by - 19), tw, 18);
+        ctx.fillStyle = col;
+        ctx.fillText(lbl, bx + 4, Math.max(13, by - 6));
+      });
+    }
+
+    async function sendOneFrame() {
+      if (state.inFlight || !videoEl.videoWidth) return;
+      state.inFlight = true;
+      try {
+        capCanvas.width = 640;
+        capCanvas.height = Math.max(240, Math.round((videoEl.videoHeight / videoEl.videoWidth) * 640));
+        capCanvas.getContext("2d").drawImage(videoEl, 0, 0, capCanvas.width, capCanvas.height);
+        const dataUrl = capCanvas.toDataURL("image/jpeg", 0.78);
+        const altM = parseFloat(document.getElementById("inpAlt").value) || 15.0;
+
+        const res = await fetch("/api/ingest/frame", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageDataUrl: dataUrl,
+            source: "ANDROID_BROWSER",
+            deviceName: state.deviceName,
+            lat: state.lat,
+            lon: state.lon,
+            gpsAccuracyM: state.accM,
+            gpsSource: state.gpsSource,
+            altitudeM: altM,
+            pitchDeg: state.hasOrient ? state.pitchDeg : null,
+            headingDeg: state.hasOrient ? state.headingDeg : null,
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("valIp").textContent = data.phoneIp || "--";
+        document.getElementById("valSeq").textContent = String(data.frameSeq);
+        document.getElementById("valYolo").textContent = `${data.yoloMs} ms / ${data.roiKb} KB`;
+        document.getElementById("valTargets").textContent = String(data.targetCount);
+        hudChip.textContent = `LIVE #${data.frameSeq} • IP ${data.phoneIp} • ${data.targetCount} mục tiêu`;
+
+        drawOverlay(data.targets, data.resolution);
+        const box = document.getElementById("targetsBox");
+        if (!data.targets || !data.targets.length) {
+          box.textContent = "Khung hình sạch — chưa phát hiện người/xuồng.";
+        } else {
+          box.innerHTML = data.targets
+            .map(
+              (t) =>
+                `<div><strong>${t.id}</strong> [${(t.classes || []).join("+")} ${Math.round(t.confidence * 100)}%] ` +
+                `• Cách UAV: <strong>${t.slantDistanceM}m</strong> (mặt đất ${t.groundDistanceM}m)` +
+                (t.lat != null ? `<br/>&nbsp;&nbsp;Tọa độ: ${t.lat}, ${t.lon} (±${t.cepMeters}m)` : "") +
+                (t.refErrorM != null ? ` • Sai số đối chiếu: <strong>${t.refErrorM}m</strong>` : "") +
+                `</div>`
+            )
+            .join("<hr style='border:0;border-top:1px solid #233554;margin:5px 0'/>");
+        }
+      } catch (err) {
+        hudChip.textContent = "Lỗi gửi khung: " + err.message;
+      } finally {
+        state.inFlight = false;
+      }
+    }
+
+    async function toggleStream() {
+      const btn = document.getElementById("btnToggleStream");
+      if (state.streaming) {
+        clearInterval(state.timer);
+        state.streaming = false;
+        btn.textContent = "BẮT ĐẦU PHÁT UAV";
+        btn.className = "primary";
+        statusPill.textContent = "TẠM DỪNG";
+        statusPill.classList.remove("live");
+        return;
+      }
+      if (!state.stream) {
+        const ok = await initCamera();
+        if (!ok) return;
+      }
+      state.streaming = true;
+      btn.textContent = "DỪNG PHÁT";
+      btn.className = "danger";
+      statusPill.textContent = "ĐANG PHÁT LIVE";
+      statusPill.classList.add("live");
+      const ms = Number(document.getElementById("selFps").value) || 500;
+      sendOneFrame();
+      state.timer = setInterval(sendOneFrame, ms);
+    }
+
+    document.getElementById("btnToggleStream").addEventListener("click", toggleStream);
+    document.getElementById("btnSnap").addEventListener("click", async () => {
+      if (!state.stream) await initCamera();
+      sendOneFrame();
+    });
+    document.getElementById("btnFlipCam").addEventListener("click", async () => {
+      state.facingMode = state.facingMode === "environment" ? "user" : "environment";
+      await initCamera();
+    });
+    document.getElementById("selFps").addEventListener("change", () => {
+      if (state.streaming) {
+        clearInterval(state.timer);
+        state.timer = setInterval(sendOneFrame, Number(document.getElementById("selFps").value) || 500);
+      }
+    });
+
+    fetch("/api/info")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.requesterIp) document.getElementById("valIp").textContent = d.requesterIp;
+      })
+      .catch(() => {});
+    initSensors();
+  </script>
+</body>
+</html>

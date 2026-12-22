@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StormSlice-5G — Test Mô Hình Mã Nguồn Mở Train Sẵn (VisDrone YOLO26s 1344px &amp; SeaDronesSee YOLOv8s)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f172a;
+      --elev: #16223a;
+      --border: #233554;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0b1222;
+      border-bottom: 1px solid var(--border);
+    }
+    .kicker { font-family: var(--mono); font-size: 10.5px; color: var(--blue); font-weight: 700; }
+    h1 { font-size: 16px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    button, .btn-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover, .btn-lbl:hover { border-color: var(--blue); background: #1e2e4d; }
+    button.primary { background: #059669; border-color: #10b981; }
+    button.accent { background: rgba(56,189,248,0.2); border-color: var(--blue); color: #7dd3fc; }
+    button.danger { background: #b91c1c; border-color: #ef4444; }
+    select, input[type="range"] {
+      background: #080d18;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: #0d1628;
+      border-bottom: 1px solid var(--border);
+    }
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .mono { font-family: var(--mono); font-size: 11.5px; }
+
+    main { padding: 12px 16px 24px; max-width: 1460px; margin: 0 auto; }
+    .single-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) 360px; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+    }
+    h2 { font-size: 12.5px; color: var(--blue); text-transform: uppercase; margin-bottom: 8px; }
+    #previewImg {
+      display: block;
+      width: 100%;
+      max-height: 540px;
+      object-fit: contain;
+      background: #05080f;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 7px 10px;
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 495px;
+      overflow-y: auto;
+    }
+    .det-item {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 10.5px;
+    }
+    .badge.person { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .badge.boat { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .badge.other { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .compare-card img {
+      display: block;
+      width: 100%;
+      height: 310px;
+      object-fit: contain;
+      background: #05080f;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+    .compare-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 1080px) {
+      .single-grid, .compare-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="kicker">OPEN-SOURCE PRETRAINED UAV / SAR BENCHMARK SANDBOX</div>
+      <h1>Test Mô Hình Mã Nguồn Mở Train Sẵn (VisDrone YOLO26s 1344px • SeaDronesSee YOLOv8s)</h1>
+    </div>
+    <div class="bar">
+      <label class="btn-lbl" for="fileImage">Tải ảnh thực tế...</label>
+      <input type="file" id="fileImage" accept="image/*" hidden />
+      <label class="btn-lbl" for="fileVideo">Mở Video .MP4...</label>
+      <input type="file" id="fileVideo" accept="video/*" hidden />
+      <button type="button" id="btnDemoVideo">Video UAV Mẫu</button>
+      <button type="button" id="btnWebcam">Webcam Trực Tiếp</button>
+      <button type="button" class="danger hidden" id="btnStopStream">Dừng Video/Cam</button>
+      <button type="button" class="primary" id="btnCompareAll">So sánh 4 mô hình cùng lúc</button>
+    </div>
+  </header>
+
+  <section class="controls-strip">
+    <div class="ctrl-group">
+      <label class="mono" for="selModel">Mô hình:</label>
+      <select id="selModel">
+        <option value="opensource_sar_fusion" selected>1. Hợp nhất Mã nguồn mở (VisDrone YOLO26s 1344px + COCO Boats)</option>
+        <option value="visdrone_yolo26s">2. EdgeFirst VisDrone YOLO26s (1344×768 — Siêu nhạy người từ trên cao)</option>
+        <option value="seadronessee_yolov8s">3. SeaDronesSee YOLOv8s (960px — Người dưới nước, xuồng, áo phao)</option>
+        <option value="stormslice_sahi">4. StormSlice SAHI Fusion (Đối chứng mô hình hiện tại)</option>
+      </select>
+
+      <label class="mono" for="rngConf">Conf: <strong id="outConf">0.25</strong></label>
+      <input type="range" id="rngConf" min="0.12" max="0.65" step="0.02" value="0.25" />
+
+      <label class="mono"><input type="checkbox" id="chkLogoFilter" checked /> Lọc logo TV góc trên</label>
+      <label class="mono"><input type="checkbox" id="chkPrivacy" /> Che mặt NĐ 13</label>
+    </div>
+    <div class="ctrl-group">
+      <button type="button" class="accent" id="btnDemoImg">Dùng ảnh lũ mẫu</button>
+      <span class="mono" id="statusTxt" style="color:#6ee7b7">Sẵn sàng</span>
+    </div>
+  </section>
+
+  <main>
+    <!-- CHẾ ĐỘ XEM 1 MÔ HÌNH -->
+    <div id="singleView" class="single-grid">
+      <div class="card">
+        <h2 id="viewTitle">Khung hình kết quả nhận diện</h2>
+        <img id="previewImg" alt="Kết quả nhận diện mô hình mã nguồn mở" />
+        <div class="stats-bar">
+          <span id="statModel">Model: --</span>
+          <span id="statCounts">Người: 0 • Xuồng/Thuyền: 0 • Khác: 0</span>
+          <span id="statTime">Thời gian: -- ms</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Chi tiết mục tiêu phát hiện (<span id="detCount">0</span>)</h2>
+        <div id="modelMeta" class="mono" style="color:#94a3b8;margin-bottom:8px;font-size:11px"></div>
+        <div id="detList" class="meta-list"></div>
+      </div>
+    </div>
+
+    <!-- CHẾ ĐỘ SO SÁNH 4 MÔ HÌNH CÙNG LÚC -->
+    <div id="compareView" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">So sánh trực quan 4 mô hình trên cùng một khung hình</h2>
+        <button type="button" id="btnBackSingle">Quay lại chế độ đơn</button>
+      </div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </div>
+  </main>
+
+  <video id="srcVideo" playsinline muted loop class="hidden"></video>
+  <canvas id="capCanvas" width="960" height="540" class="hidden"></canvas>
+
+  <script>
+    "use strict";
+    let currentImageDataUrl = null;
+    let streamTimer = null;
+    let mediaStream = null;
+    let inFlight = false;
+
+    const selModel = document.getElementById("selModel");
+    const rngConf = document.getElementById("rngConf");
+    const outConf = document.getElementById("outConf");
+    const chkLogoFilter = document.getElementById("chkLogoFilter");
+    const chkPrivacy = document.getElementById("chkPrivacy");
+    const statusTxt = document.getElementById("statusTxt");
+
+    function setStatus(txt, col = "#6ee7b7") {
+      statusTxt.textContent = txt;
+      statusTxt.style.color = col;
+    }
+
+    function stopStream() {
+      if (streamTimer) clearInterval(streamTimer);
+      streamTimer = null;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      const vid = document.getElementById("srcVideo");
+      vid.pause();
+      vid.srcObject = null;
+      vid.removeAttribute("src");
+      inFlight = false;
+      document.getElementById("btnStopStream").classList.add("hidden");
+    }
+
+    function renderSingleResult(data) {
+      document.getElementById("singleView").classList.remove("hidden");
+      document.getElementById("compareView").classList.add("hidden");
+      document.getElementById("previewImg").src = data.annotatedDataUrl;
+      document.getElementById("viewTitle").textContent = `${data.modelTitle} (${data.resolution})`;
+      document.getElementById("statModel").textContent = `Nguồn: ${data.sourceRepo}`;
+      document.getElementById("statCounts").textContent =
+        `Người: ${data.counts.person} • Xuồng/Thuyền: ${data.counts.boat} • Khác: ${data.counts.other}`;
+      document.getElementById("statTime").textContent = `Suy luận: ${data.inferenceMs} ms`;
+      document.getElementById("detCount").textContent = String(data.detections.length);
+      document.getElementById("modelMeta").textContent = data.modelDescription || "";
+
+      const list = document.getElementById("detList");
+      if (!data.detections.length) {
+        list.innerHTML = '<div class="det-item" style="color:#94a3b8">Không phát hiện mục tiêu vượt ngưỡng Conf.</div>';
+        return;
+      }
+      list.innerHTML = data.detections
+        .map((d, i) => {
+          const cat = d.category || "other";
+          const [x1, y1, x2, y2] = d.bbox;
+          return `<div class="det-item">
+            <div>
+              <span class="badge ${cat}">#${i + 1} ${d.label}</span>
+              <div style="color:#94a3b8;font-size:10.5px;margin-top:2px">${x2 - x1}×${y2 - y1} px • ${d.modelSource || ""}</div>
+            </div>
+            <strong>${Math.round(d.conf * 100)}%</strong>
+          </div>`;
+        })
+        .join("");
+    }
+
+    async function runDetect(dataUrl = currentImageDataUrl) {
+      if (inFlight) return;
+      inFlight = true;
+      setStatus("Đang chạy nhận diện...", "#fcd34d");
+      try {
+        const res = await fetch("/api/detect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageDataUrl: dataUrl,
+            modelId: selModel.value,
+            conf: Number(rngConf.value),
+            filterWatermark: chkLogoFilter.checked,
+            privacyMask: chkPrivacy.checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Detect failed");
+        renderSingleResult(data);
+        setStatus(`Xong (${data.inferenceMs} ms • ${data.detections.length} mục tiêu)`);
+      } catch (err) {
+        setStatus("Lỗi: " + err.message, "#fca5a5");
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    async function runCompareAll() {
+      stopStream();
+      setStatus("Đang so sánh 4 mô hình cùng lúc...", "#fcd34d");
+      try {
+        const res = await fetch("/api/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageDataUrl: currentImageDataUrl,
+            conf: Number(rngConf.value),
+            filterWatermark: chkLogoFilter.checked,
+            privacyMask: chkPrivacy.checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Compare failed");
+        document.getElementById("singleView").classList.add("hidden");
+        document.getElementById("compareView").classList.remove("hidden");
+        const grid = document.getElementById("compareGrid");
+        grid.innerHTML = (data.results || [])
+          .map((r) => {
+            if (r.error) {
+              return `<div class="card compare-card">
+                <div class="compare-hdr"><strong>${r.modelTitle || r.modelId}</strong><span style="color:#fca5a5">Lỗi</span></div>
+                <div class="mono" style="color:#fca5a5;padding:12px">${r.error}</div>
+              </div>`;
+            }
+            return `<div class="card compare-card">
+              <div class="compare-hdr">
+                <strong>${r.modelTitle}</strong>
+                <span style="color:#6ee7b7">Người: ${r.counts.person} | Thuyền: ${r.counts.boat} | ${r.inferenceMs}ms</span>
+              </div>
+              <img src="${r.annotatedDataUrl}" alt="${r.modelTitle}" />
+              <div class="mono" style="color:#94a3b8;font-size:10.5px;margin-top:5px">${r.sourceRepo}</div>
+            </div>`;
+          })
+          .join("");
+        setStatus("Đã hoàn tất so sánh 4 mô hình!");
+      } catch (err) {
+        setStatus("Lỗi so sánh: " + err.message, "#fca5a5");
+      }
+    }
+
+    async function startVideoOrCam(streamOrUrl, isCam) {
+      stopStream();
+      const vid = document.getElementById("srcVideo");
+      if (isCam) {
+        mediaStream = streamOrUrl;
+        vid.srcObject = mediaStream;
+      } else {
+        vid.src = streamOrUrl;
+      }
+      await vid.play();
+      document.getElementById("btnStopStream").classList.remove("hidden");
+      const cap = document.getElementById("capCanvas");
+      const tick = async () => {
+        if (inFlight || !vid.videoWidth) return;
+        cap.width = Math.min(960, vid.videoWidth);
+        cap.height = Math.round((vid.videoHeight / vid.videoWidth) * cap.width);
+        cap.getContext("2d").drawImage(vid, 0, 0, cap.width, cap.height);
+        currentImageDataUrl = cap.toDataURL("image/jpeg", 0.85);
+        await runDetect(currentImageDataUrl);
+      };
+      tick();
+      streamTimer = setInterval(tick, 550);
+    }
+
+    rngConf.addEventListener("input", () => {
+      outConf.textContent = Number(rngConf.value).toFixed(2);
+    });
+    rngConf.addEventListener("change", () => { if (!streamTimer) runDetect(); });
+    selModel.addEventListener("change", () => { if (!streamTimer) runDetect(); });
+    chkLogoFilter.addEventListener("change", () => { if (!streamTimer) runDetect(); });
+    chkPrivacy.addEventListener("change", () => { if (!streamTimer) runDetect(); });
+
+    document.getElementById("fileImage").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      stopStream();
+      const rd = new FileReader();
+      rd.onload = () => {
+        currentImageDataUrl = rd.result;
+        runDetect(currentImageDataUrl);
+      };
+      rd.readAsDataURL(f);
+      ev.target.value = "";
+    });
+    document.getElementById("fileVideo").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (f) startVideoOrCam(URL.createObjectURL(f), false);
+    });
+    document.getElementById("btnDemoVideo").addEventListener("click", () => startVideoOrCam("/api/demo-video", false));
+    document.getElementById("btnWebcam").addEventListener("click", async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 540 }, audio: false });
+        startVideoOrCam(s, true);
+      } catch (e) {
+        setStatus("Không mở được Webcam: " + e.message, "#fca5a5");
+      }
+    });
+    document.getElementById("btnStopStream").addEventListener("click", stopStream);
+    document.getElementById("btnCompareAll").addEventListener("click", runCompareAll);
+    document.getElementById("btnBackSingle").addEventListener("click", () => runDetect());
+    document.getElementById("btnDemoImg").addEventListener("click", () => {
+      stopStream();
+      currentImageDataUrl = null;
+      runDetect(null);
+    });
+
+    // Load default demo image on startup
+    runDetect(null);
+  </script>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090C10" />
+  <meta name="color-scheme" content="dark" />
+  <title>StormSlice-5G — Trung Tâm Chỉ Huy UAV 5G Cứu Hộ Bão Lũ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Chuyển nhanh tới khu vực tác chiến chính</a>
+
+  <!-- APP SHELL: THANH ĐIỀU KHIỂN TRÁI THU GỌN ĐƯỢC (SHADCN INSET SHELL) + KHOANG TÁC CHIẾN CHÍNH -->
+  <div class="app-shell" id="appShell">
+    <!-- THANH ĐIỀU KHIỂN VÔ TUYẾN & CHÍNH SÁCH 5G (CỘT TRÁI) -->
+    <aside class="sidebar-rail" id="sidebarRail" aria-label="Điều khiển vô tuyến 3GPP và chính sách lát cắt 5G">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+            <path d="M8.1 15.9a5.5 5.5 0 0 1 0-7.8" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M15.9 8.1a5.5 5.5 0 0 1 0 7.8" />
+            <path d="M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2" />
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name-row">
+            <h1 translate="no">StormSlice-5G</h1>
+            <span class="ver-badge" translate="no">v2.3</span>
+          </div>
+          <p class="brand-tagline">Chỉ huy UAV 5G cứu nạn bão lũ</p>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- NHÓM 1: BĂNG TẦN & THAM SỐ KÊNH VÔ TUYẾN 3GPP -->
+        <section class="rail-section">
+          <div class="rail-head">
+            <h2>Kênh vô tuyến 3GPP</h2>
+            <span class="mono-chip" id="mcsBadge" translate="no">256QAM / CQI-12</span>
+          </div>
+
+          <div class="band-toggle" role="radiogroup" aria-label="Chọn băng tần cao của nhà mạng Việt Nam">
+            <button type="button" class="seg-btn active" data-band="n78_3700" role="radio" aria-checked="true">
+              <strong translate="no">n78</strong> 3,7&nbsp;GHz
+            </button>
+            <button type="button" class="seg-btn" data-band="n41_2600" role="radio" aria-checked="false">
+              <strong translate="no">n41</strong> 2,6&nbsp;GHz
+            </button>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="sliderUes">Thuê bao Roaming 3 mạng</label>
+              <output id="outUes" for="sliderUes" class="mono-val">650 UE</output>
+            </div>
+            <input type="range" id="sliderUes" name="roaming_ues" min="50" max="1500" step="25" value="650" />
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="sliderDist">Cự ly UAV tới trạm BTS</label>
+              <output id="outDist" for="sliderDist" class="mono-val">2.1 km</output>
+            </div>
+            <input type="range" id="sliderDist" name="distance_km" min="0.5" max="10.8" step="0.1" value="2.1" />
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="sliderRain">Mưa bão (ITU-R P.838)</label>
+              <output id="outRain" for="sliderRain" class="mono-val">85 mm/h</output>
+            </div>
+            <input type="range" id="sliderRain" name="rain_mm_h" min="0" max="180" step="5" value="85" />
+          </div>
+        </section>
+
+        <!-- NHÓM 2: CHÍNH SÁCH LÁT CẮT 5G & BẢO MẬT BIÊN -->
+        <section class="rail-section">
+          <div class="rail-head">
+            <h2>Chính sách 5G &amp; AI biên</h2>
+          </div>
+
+          <label class="switch-row" for="chkQoD">
+            <input type="checkbox" id="chkQoD" name="qod_enabled" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-copy">
+              <span class="switch-title" translate="no">CAMARA QoD (5QI=70)</span>
+              <span class="switch-desc">Cấp GBR 25&nbsp;Mbps (&le;40% PRB), giữ 99,9% SOS</span>
+            </span>
+          </label>
+
+          <label class="switch-row" for="chkSyncOpen5gs">
+            <input type="checkbox" id="chkSyncOpen5gs" name="sync_open5gs" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-copy">
+              <span class="switch-title">Đồng bộ <span translate="no">Open5GS + tc</span></span>
+              <span class="switch-desc">Áp luật thực lên giao diện <code translate="no">uesimtun0</code></span>
+            </span>
+          </label>
+
+          <label class="switch-row" for="chkSemantic">
+            <input type="checkbox" id="chkSemantic" name="semantic_fallback_enabled" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-copy">
+              <span class="switch-title">WebP ROI động (C2–C5)</span>
+              <span class="switch-desc">Giảm dần Q72→Q48→Q30→Text &lt;1&nbsp;KB</span>
+            </span>
+          </label>
+
+          <label class="switch-row" for="chkPrivacy">
+            <input type="checkbox" id="chkPrivacy" name="privacy_mask_enabled" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-copy">
+              <span class="switch-title">Che mặt NĐ 13/2023</span>
+              <span class="switch-desc">Làm mờ vùng đầu người ngay tại biên</span>
+            </span>
+          </label>
+        </section>
+
+        <!-- NHÓM 3: ĐO TÍN HIỆU 2 BĂNG TẦN (RSRP) -->
+        <section class="rail-section">
+          <div class="rail-head">
+            <h2>Tín hiệu 2 băng tần</h2>
+            <span class="mono-chip" id="rainLossBadge">Mưa: -- dB</span>
+          </div>
+
+          <div class="signal-meter">
+            <div class="label-row">
+              <span id="hiBandName">Băng n78 3,7&nbsp;GHz</span>
+              <span id="valRsrpC" class="mono-val">-- dBm</span>
+            </div>
+            <div class="bar-track"><div id="barRsrpC" class="bar-fill cyan"></div></div>
+          </div>
+
+          <div class="signal-meter">
+            <div class="label-row">
+              <span>Băng thấp 700&nbsp;MHz (n28)</span>
+              <span id="valRsrpN28" class="mono-val">-- dBm</span>
+            </div>
+            <div class="bar-track"><div id="barRsrpN28" class="bar-fill emerald"></div></div>
+          </div>
+
+          <div class="active-band-readout" id="activeBandLabel">--</div>
+        </section>
+
+        <!-- NHÓM 4: LƯỚI TÀI NGUYÊN 5G NR PRB -->
+        <section class="rail-section rail-section-last">
+          <div class="rail-head">
+            <h2>Lưới tài nguyên PRB</h2>
+            <span class="mono-chip" id="prbCountBadge">SAR: --/273</span>
+          </div>
+          <div class="prb-grid" id="prbGrid" role="img" aria-label="Ma trận phân bổ Physical Resource Block 5G NR"></div>
+          <div class="prb-legend">
+            <span><i class="dot sar" aria-hidden="true"></i>SAR</span>
+            <span><i class="dot sos" aria-hidden="true"></i>SOS</span>
+            <span><i class="dot civ" aria-hidden="true"></i>Dân sự</span>
+            <span><i class="dot drop" aria-hidden="true"></i>Nghẽn</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- CHÂN SIDEBAR: TRẠNG THÁI WEBSOCKET & HÀNH ĐỘNG KHẨN -->
+      <div class="sidebar-footer">
+        <span class="ws-pill" id="wsStatusBadge" translate="no">WS: CONNECTING…</span>
+        <div class="footer-btns">
+          <button
+            type="button"
+            class="footer-action"
+            id="btnPreDropReport"
+            title="Chốt báo cáo tổng hợp từ đầu phiên tới thời điểm sắp mất sóng"
+          >
+            Chốt Pre-Drop
+          </button>
+          <button
+            type="button"
+            class="footer-action teal"
+            id="btnFlushOffline"
+            title="Đồng bộ bù các gói tin lưu cục bộ ở chế độ C6"
+          >
+            Đồng bộ C6 (<span id="offlineCountBadge">0</span>)
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- KHOANG TÁC CHIẾN CHÍNH (INSET WORKSPACE) -->
+    <div class="workspace-frame">
+      <!-- THANH ĐẦU TRANG GỌN 48PX (SHADCN PANEL HEADER) -->
+      <header class="workspace-header">
+        <div class="header-left">
+          <button
+            type="button"
+            class="icon-toggle"
+            id="btnToggleSidebar"
+            aria-expanded="true"
+            aria-controls="sidebarRail"
+            aria-label="Thu gọn hoặc mở rộng bảng điều khiển vô tuyến bên trái"
+            title="Thu gọn / mở bảng điều khiển vô tuyến"
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+              <path d="M5.5 2.5v11" />
+            </svg>
+          </button>
+          <span class="v-sep" aria-hidden="true"></span>
+          <div class="live-status-inline" id="statusBanner" aria-live="polite">
+            <span class="mode-pill" id="modePill" translate="no">BEST_EFFORT_CONGESTED</span>
+            <span class="risk-pill" id="linkRiskBadge" translate="no">LINK: STABLE</span>
+            <p class="status-text" id="statusSummary">Đang khởi chạy mô phỏng 120-TTI 3GPP NR PHY/MAC và YOLO11 ONNX…</p>
+          </div>
+        </div>
+
+        <nav class="preset-bar" aria-label="Kịch bản trình diễn nhanh">
+          <div class="preset-segmented" role="group" aria-label="Chọn kịch bản mẫu">
+            <button type="button" class="preset-btn active" data-preset="yagi_congested" aria-pressed="true">
+              <span class="step-dot danger" aria-hidden="true"></span>Nghẽn B1
+            </button>
+            <button type="button" class="preset-btn" data-preset="stormslice_qod" aria-pressed="false">
+              <span class="step-dot ok" aria-hidden="true"></span>QoD + ROI (B4)
+            </button>
+            <button type="button" class="preset-btn" data-preset="edge_700mhz" aria-pressed="false">
+              <span class="step-dot warn" aria-hidden="true"></span>Rìa 7,5&nbsp;km
+            </button>
+          </div>
+          <button type="button" class="header-cta" id="btnOpenBenchmark">
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M2 13.5h12M4 11V7M8 11V3.5M12 11V5.5" stroke-linecap="round" />
+            </svg>
+            Bảng đối chứng
+          </button>
+          <a class="header-link" href="/docs" target="_blank" rel="noopener noreferrer" aria-label="Mở tài liệu API CAMARA Swagger trong tab mới">
+            <span translate="no">API /docs</span>
+            <svg class="btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M6 3.5h6.5V10M12.5 3.5L6 10" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </nav>
+      </header>
+
+      <!-- DẢI THANG THÍCH ỨNG 6 CỘT LIỀN KHỐI (MISSION CONTROL QA FLEET-STRIP PATTERN) -->
+      <div class="tier-ribbon" role="group" aria-label="Thang thích ứng mạng 6 cấp từ C1 đến C6">
+        <button type="button" class="tier-btn" data-tier="C1" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C1</strong><span class="tier-tag">HD</span></span>
+          <span class="tier-desc">5G ổn định</span>
+        </button>
+        <button type="button" class="tier-btn" data-tier="C2" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C2</strong><span class="tier-tag">QoD</span></span>
+          <span class="tier-desc">5G nghẽn + QoD</span>
+        </button>
+        <button type="button" class="tier-btn warn" data-tier="C3" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C3</strong><span class="tier-tag">Q48</span></span>
+          <span class="tier-desc">5G thấp (700&nbsp;MHz)</span>
+        </button>
+        <button type="button" class="tier-btn warn" data-tier="C4" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C4</strong><span class="tier-tag">Q30</span></span>
+          <span class="tier-desc">Chỉ còn 4G LTE</span>
+        </button>
+        <button type="button" class="tier-btn danger" data-tier="C5" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C5</strong><span class="tier-tag">&lt;1&nbsp;KB</span></span>
+          <span class="tier-desc">Cực yếu (Text→3D)</span>
+        </button>
+        <button type="button" class="tier-btn danger" data-tier="C6" aria-pressed="false">
+          <span class="tier-top"><strong class="tier-code" translate="no">C6</strong><span class="tier-tag">BUF</span></span>
+          <span class="tier-desc">Mất sóng (Lưu đệm)</span>
+        </button>
+      </div>
+
+      <!-- VÙNG TÁC CHIẾN CHÍNH: 2 CỘT KHÔNG GIAN RỘNG (STAGE CHÍNH + DOCK PHẢI CÓ TAB) -->
+      <main id="main-content" class="ops-grid" tabindex="-1">
+        <!-- CỘT CHÍNH (~72% CHIỀU RỘNG): KHUNG UAV + BẢN ĐỒ + 8 KPI TREMOR + TRACKER 48 VẠCH & BIỂU ĐỒ -->
+        <div class="ops-stage">
+          <!-- HÀNG 1: HÌNH ẢNH UAV + BẢN ĐỒ TÁC CHIẾN -->
+          <div class="visual-split">
+            <article class="surface-card vision-card">
+              <div class="card-toolbar">
+                <div class="toolbar-title">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <h2>Luồng thị giác UAV</h2>
+                  <select id="selAiProfile" class="select-control" aria-label="Chọn mô hình AI biên">
+                    <option value="sar_uav_3class" selected>AI: YOLO11s-SAR v4 768px (Mặc định)</option>
+                    <option value="sar_sahi_fusion">AI: SAHI Fusion v4 (Ảnh lũ thực tế)</option>
+                    <option value="sar_uav_int8">AI: YOLO11s-SAR v4 INT8 (9.9 MB)</option>
+                    <option value="sar_uav_v3">AI: YOLO11-SAR v3 768px (Tiền nhiệm)</option>
+                  </select>
+                </div>
+
+                <div class="segmented-pill" role="group" aria-label="Chế độ hiển thị hình ảnh">
+                  <button type="button" class="mini-btn active" id="btnViewRgb" aria-pressed="true">RGB</button>
+                  <button type="button" class="mini-btn" id="btnViewThermal" aria-pressed="false">FLIR</button>
+                  <button type="button" class="mini-btn" id="btnViewC5Thermal" aria-pressed="false" title="Dựng lại ảnh nhiệt từ gói text &lt;1 KB (chế độ C5)">C5 Nhiệt</button>
+                  <button type="button" class="mini-btn" id="btnViewC53D" aria-pressed="false" title="Dựng lại phối cảnh 2.5D/3D từ gói text &lt;1 KB (chế độ C5)">C5 3D</button>
+                </div>
+              </div>
+
+              <div class="vision-viewport">
+                <img
+                  id="uavRealImg"
+                  width="640"
+                  height="360"
+                  fetchpriority="high"
+                  alt="Ảnh UAV hiện trường lũ được xử lý bởi bộ mã hóa AI biên StormSlice-5G"
+                />
+                <canvas
+                  id="reconCanvas"
+                  width="640"
+                  height="360"
+                  class="hidden"
+                  role="img"
+                  aria-label="Khung dựng lại ảnh nhiệt hoặc phối cảnh 3D từ gói văn bản C5"
+                ></canvas>
+                <video id="hiddenSourceVideo" playsinline muted loop class="hidden" aria-hidden="true"></video>
+                <canvas id="hiddenCaptureCanvas" width="640" height="360" class="hidden" aria-hidden="true"></canvas>
+
+                <!-- HUD NỔI TRÊN KHUNG HÌNH (ANDURIL / FLIGHTHUB STYLE) -->
+                <div class="hud-top-badge">
+                  <span class="hud-chip" id="inputSourceBadge">Nguồn: Demo</span>
+                </div>
+                <div class="hud-bottom-bar">
+                  <span class="codec-readout" id="visionCodecStats">Đang đo dung lượng gói tin thật…</span>
+                  <button type="button" class="hud-btn" id="btnDownloadPacket">Tải JSON+WebP</button>
+                </div>
+              </div>
+
+              <!-- THANH CHỌN NGUỒN ĐẦU VÀO GỌN 1 DÒNG -->
+              <div class="source-footer" role="group" aria-label="Nguồn đầu vào khung hình">
+                <button type="button" class="src-btn active" id="btnSrcDemo" aria-pressed="true">Ảnh mẫu</button>
+                <button type="button" class="src-btn accent" id="btnSrcLiveCam" aria-pressed="false">Camera trực tiếp</button>
+                <button type="button" class="src-btn" id="btnSrcDemoVideo" aria-pressed="false">Video UAV mẫu</button>
+                <label class="src-btn upload-lbl" title="Chọn video UAV bão lũ (.mp4) chạy qua cùng pipeline">
+                  <span>Mở .MP4…</span>
+                  <input type="file" id="fileUploadVideo" class="sr-only" accept="video/*" />
+                </label>
+                <label class="src-btn upload-lbl" title="Tải ảnh hiện trường bão lũ thật từ máy tính">
+                  <span>Tải ảnh…</span>
+                  <input type="file" id="fileUploadScene" class="sr-only" accept="image/*" />
+                </label>
+              </div>
+            </article>
+
+            <!-- BẢN ĐỒ TÁC CHIẾN -->
+            <article class="surface-card map-card">
+              <div class="card-toolbar">
+                <div class="toolbar-title">
+                  <h2>Bản đồ Bát Xát – Lào Cai</h2>
+                </div>
+                <span class="mono-chip" id="sinrBadge" translate="no">SINR: -- dB</span>
+              </div>
+              <div class="map-stage">
+                <div id="tacticalMap" class="leaflet-box" role="region" aria-label="Bản đồ vùng phủ 5G và vị trí mục tiêu cứu nạn tại Bát Xát, Lào Cai"></div>
+                <div class="map-caption">Kéo chấm UAV vàng để thay đổi cự ly tới trạm BTS</div>
+              </div>
+            </article>
+          </div>
+
+          <!-- HÀNG 2: 8 CHỈ SỐ KPI KIỂU TREMOR (HIỂN THỊ NGAY TRONG MÀN HÌNH ĐẦU 1440×900) -->
+          <section class="kpi-deck" aria-label="8 chỉ số vận hành thời gian thực">
+            <div class="kpi-card primary">
+              <div class="kpi-top">
+                <span class="kpi-label">Uplink cứu hộ (SAR)</span>
+                <span class="kpi-dot" id="dotUplink" aria-hidden="true"></span>
+              </div>
+              <div class="kpi-value-row">
+                <strong class="kpi-value" id="kpiUplink">-- Mbps</strong>
+                <span class="kpi-sub" id="kpiUplinkReq">Yêu cầu: 25.00&nbsp;Mbps</span>
+              </div>
+            </div>
+
+            <div class="kpi-card primary">
+              <div class="kpi-top">
+                <span class="kpi-label">AI phát hiện (Recall)</span>
+                <span class="kpi-dot" id="dotRecall" aria-hidden="true"></span>
+              </div>
+              <div class="kpi-value-row">
+                <strong class="kpi-value" id="kpiRecall">-- %</strong>
+                <span class="kpi-sub" id="kpiInfer">Suy luận: -- ms</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Độ trễ E2E / P95</span>
+              </div>
+              <div class="kpi-value-row">
+                <strong class="kpi-value" id="kpiLatency">-- ms</strong>
+                <span class="kpi-sub" id="kpiP95">P95: -- ms</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Tỉ lệ mất gói</span>
+              </div>
+              <div class="kpi-value-row">
+                <strong class="kpi-value" id="kpiLoss">-- %</strong>
+                <span class="kpi-sub" id="kpiSave">Tiết kiệm: 0%</span>
+              </div>
+            </div>
+
+            <div class="kpi-card compact">
+              <span class="kpi-label">Đúng hạn (Deadline)</span>
+              <div class="kpi-inline">
+                <strong class="kpi-value" id="kpiDeadline">-- %</strong>
+                <span class="kpi-sub" id="kpiTierSub">C2</span>
+              </div>
+            </div>
+
+            <div class="kpi-card compact">
+              <span class="kpi-label">SOS dân sinh</span>
+              <div class="kpi-inline">
+                <strong class="kpi-value" id="kpiSos">-- %</strong>
+                <span class="kpi-sub" translate="no">5QI=69</span>
+              </div>
+            </div>
+
+            <div class="kpi-card compact">
+              <span class="kpi-label">Tiêu thụ dữ liệu</span>
+              <div class="kpi-inline">
+                <strong class="kpi-value" id="kpiData">-- MB/p</strong>
+                <span class="kpi-sub" id="kpiBurstSub">-- KB</span>
+              </div>
+            </div>
+
+            <div class="kpi-card compact">
+              <span class="kpi-label">Chiếm dụng PRB</span>
+              <div class="kpi-inline">
+                <strong class="kpi-value" id="kpiPrb">-- %</strong>
+                <span class="kpi-sub" id="kpiSpectral">-- bps/Hz</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- HÀNG 3: TREMOR LINK-INTEGRITY 48-SLOT TRACKER + BIỂU ĐỒ STREAMING 2 TRỤC -->
+          <article class="surface-card chart-card">
+            <div class="card-toolbar">
+              <div class="toolbar-title">
+                <h2>Diễn biến đường truyền &amp; toàn vẹn gói tin</h2>
+                <span class="mono-chip teal" id="linkIntegrityPct">Ổn định: --%</span>
+              </div>
+              <div class="chart-controls">
+                <div class="legend-inline">
+                  <span class="leg-item"><i class="swatch-line solid" aria-hidden="true"></i>Uplink SAR (Mbps)</span>
+                  <span class="leg-item"><i class="swatch-line dashed" aria-hidden="true"></i>Độ trễ E2E (ms)</span>
+                </div>
+                <button type="button" class="mini-btn" id="btnToggleChartPause" aria-pressed="false">Tạm dừng</button>
+              </div>
+            </div>
+
+            <!-- DẢI 48 VẠCH ĐO TRẠNG THÁI ĐƯỜNG TRUYỀN (TREMOR TRACKER PATTERN) -->
+            <div class="tracker-strip">
+              <span class="tracker-label">Lịch sử 48 nhịp gần nhất</span>
+              <div class="tracker-bars" id="linkTrackerBars" role="img" aria-label="Biểu đồ 48 vạch trạng thái toàn vẹn đường truyền 5G gần nhất"></div>
+              <span class="tracker-caption">Hiện tại</span>
+            </div>
+
+            <div class="chart-canvas-wrap">
+              <canvas
+                id="historyCanvas"
+                width="920"
+                height="128"
+                role="img"
+                aria-label="Đồ thị diễn biến thông lượng Uplink SAR (đường liền xanh) và độ trễ E2E (đường đứt nét đỏ)"
+              ></canvas>
+            </div>
+          </article>
+        </div>
+
+        <!-- DOCK PHẢI (352PX): CHUYỂN TAB GỌN GÀNG GIỮA XÁC MINH CỨU NẠN & GIAO THỨC CAMARA/OPEN5GS -->
+        <aside class="ops-dock surface-card" aria-label="Khu vực xác minh mục tiêu cứu nạn và kiểm thử giao thức mạng">
+          <div class="dock-tabs" role="tablist" aria-label="Chuyển đổi bảng tác nghiệp bên phải">
+            <button
+              type="button"
+              class="dock-tab active"
+              id="dockTabTriage"
+              role="tab"
+              aria-selected="true"
+              aria-controls="dockPanelTriage"
+            >
+              <span>Xác minh cứu nạn</span>
+              <span class="count-pill" id="triageCountBadge">0</span>
+            </button>
+            <button
+              type="button"
+              class="dock-tab"
+              id="dockTabProtocol"
+              role="tab"
+              aria-selected="false"
+              aria-controls="dockPanelProtocol"
+            >
+              <span translate="no">CAMARA / Open5GS</span>
+              <span class="count-pill" id="qodSessionBadge">0</span>
+            </button>
+          </div>
+
+          <!-- PANEL 1: HÀNG ĐỢI XÁC MINH CỨU NẠN (HUMAN-IN-THE-LOOP) -->
+          <section class="dock-panel" id="dockPanelTriage" role="tabpanel" aria-labelledby="dockTabTriage">
+            <div class="dock-subbar">
+              <span class="dock-sublabel">Gói ảnh cắt biên WebP ROI</span>
+              <span class="mono-chip amber" id="realBurstBadge">-- KB</span>
+            </div>
+            <div class="triage-list" id="triageList"></div>
+          </section>
+
+          <!-- PANEL 2: BẢNG ĐIỀU KHIỂN GIAO THỨC CAMARA / OPEN5GS / PRE-DROP / TEXT C5 -->
+          <section class="dock-panel hidden" id="dockPanelProtocol" role="tabpanel" aria-labelledby="dockTabProtocol">
+            <div class="camara-tabs" role="tablist" aria-label="Cổng kiểm thử giao thức mạng">
+              <button type="button" class="mini-btn active" id="tabQoD" role="tab" aria-selected="true" aria-controls="apiConsole" translate="no">QoD v0.11</button>
+              <button type="button" class="mini-btn" id="tabLoc" role="tab" aria-selected="false" aria-controls="apiConsole">Vị trí</button>
+              <button type="button" class="mini-btn" id="tabStatus" role="tab" aria-selected="false" aria-controls="apiConsole">Kết nối</button>
+              <button type="button" class="mini-btn accent" id="tabOpen5gs" role="tab" aria-selected="false" aria-controls="apiConsole"><span translate="no">Open5GS</span> thật</button>
+              <button type="button" class="mini-btn" id="tabPreDrop" role="tab" aria-selected="false" aria-controls="apiConsole" translate="no">Pre-Drop</button>
+              <button type="button" class="mini-btn" id="tabTextC5" role="tab" aria-selected="false" aria-controls="apiConsole" translate="no">Text C5</button>
+            </div>
+            <pre class="api-console" id="apiConsole" role="tabpanel" tabindex="0" translate="no">// Sẵn sàng kiểm thử:
+// 1. GSMA CAMARA QoD / Location / Status + Open5GS GTP-U
+// 2. Báo cáo Pre-Drop Summary khi mạng sắp sập
+// 3. Gói Text C5 (&lt;1.2 KB) dựng lại ảnh Nhiệt / 3D</pre>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL ĐỐI CHỨNG THỰC NGHIỆM -->
+  <div class="modal-backdrop hidden" id="benchmarkModal" role="dialog" aria-modal="true" aria-labelledby="benchTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="modal-sub">Đánh giá Monte Carlo 30 lượt với đủ 7 chỉ số báo cáo REV WIC 2026</p>
+          <h2 id="benchTitle">Bảng đối chứng thực nghiệm <span translate="no">StormSlice-5G</span></h2>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="header-cta ok-solid" id="btnExportCsv">Tải bảng CSV</button>
+          <button type="button" class="icon-btn" id="btnCloseModal" aria-label="Đóng bảng đối chứng">Đóng (Esc)</button>
+        </div>
+      </div>
+
+      <div class="bench-tabs" role="tablist" aria-label="Nhóm bảng số liệu đối chứng">
+        <button type="button" class="mini-btn active" data-btab="c1c6" role="tab" aria-selected="true" aria-controls="btab-c1c6">1. Thích ứng C1–C6 (7 chỉ số)</button>
+        <button type="button" class="mini-btn" data-btab="b1b4" role="tab" aria-selected="false" aria-controls="btab-b1b4">2. Đối chứng B1–B4 (QoD vs AI ROI)</button>
+        <button type="button" class="mini-btn" data-btab="tech" role="tab" aria-selected="false" aria-controls="btab-tech">3. So sánh 4G vs 5G vs Wi-Fi</button>
+        <button type="button" class="mini-btn" data-btab="classic" role="tab" aria-selected="false" aria-controls="btab-classic">4. 4 kịch bản WIC &amp; FFmpeg PSNR</button>
+      </div>
+
+      <div id="btab-c1c6" class="table-wrap" role="tabpanel">
+        <table class="bench-table" id="c1c6Table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Điều kiện mạng</th>
+              <th>Chế độ thích ứng</th>
+              <th>Uplink</th>
+              <th>Trễ E2E / P95</th>
+              <th>Mất gói</th>
+              <th>Recall AI</th>
+              <th>Đúng hạn</th>
+              <th>SOS dân sinh</th>
+              <th>Dữ liệu (MB/p)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="btab-b1b4" class="table-wrap hidden" role="tabpanel">
+        <table class="bench-table" id="b1b4Table">
+          <thead>
+            <tr>
+              <th>Phương án (650 UE, 2,1&nbsp;km)</th>
+              <th>QoD</th>
+              <th>AI ROI</th>
+              <th>PRB</th>
+              <th>Uplink</th>
+              <th>Trễ E2E / P95</th>
+              <th>Mất gói</th>
+              <th>Recall AI</th>
+              <th>Đúng hạn</th>
+              <th>SOS dân sinh</th>
+              <th>Dữ liệu (MB/p)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="btab-tech" class="table-wrap hidden" role="tabpanel">
+        <table class="bench-table" id="techTable">
+          <thead>
+            <tr>
+              <th>Công nghệ truy nhập</th>
+              <th>Cự ly</th>
+              <th>Uplink</th>
+              <th>Trễ E2E</th>
+              <th>Mất gói</th>
+              <th>Recall AI</th>
+              <th>Đúng hạn</th>
+              <th>SOS dân sinh</th>
+              <th>Nhận định thực tế</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="btab-classic" class="hidden" role="tabpanel">
+        <div class="table-wrap">
+          <table class="bench-table" id="benchTable">
+            <thead>
+              <tr>
+                <th>Kịch bản thử nghiệm</th>
+                <th>Băng tần / Chế độ</th>
+                <th>PRB SAR</th>
+                <th>Uplink (Mean &plusmn; CI95)</th>
+                <th>Trễ E2E / P95</th>
+                <th>Mất gói</th>
+                <th>SOS dân sinh</th>
+                <th>AI phát hiện</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="ffmpeg-section">
+          <h3 class="ffmpeg-heading">Đối chứng mã hóa video thật bằng FFmpeg H.264 &amp; YOLO11n ONNX</h3>
+          <div class="table-wrap">
+            <table class="bench-table" id="ffmpegTable">
+              <thead>
+                <tr>
+                  <th>Luồng mã hóa thực tế (FFmpeg / Edge AI)</th>
+                  <th>Độ phân giải</th>
+                  <th>Bitrate thực đo</th>
+                  <th>Chất lượng PSNR</th>
+                  <th>Mục tiêu YOLO11n sống sót</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/reconstructor.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

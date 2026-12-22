@@ -1,0 +1,142 @@
+{
+  "modelName": "StormSlice-SAR-v4-PersonVideo-yolo11s",
+  "baseWeights": "yolo11s.pt",
+  "teacherLabeler": "Dual-Teacher: yolo11x.pt (1280px) + EdgeFirst/visdrone-yolo26s (1344x768)",
+  "gpuUsed": "Tesla T4",
+  "imgsz": 768,
+  "epochs": 28,
+  "datasetSources": [
+    "SeaDronesSee Maritime SAR v2 (CC0 1.0: human-labeled swimmers in water & rescue boats + 1:1 native zoom crops)",
+    "VisDrone2019-DET Expanded (4,800-6,471 human-labeled UAV frames + 1:1 small-person zoom crops)",
+    "AFO (Aerial Dataset of Floating Objects - jgasienica/afo-dataset)",
+    "ASEAN + Vietnam 3-Region Open CC/PD Flood Photos & Videos (Dual-Teacher labeled)",
+    "Realistic Storm Video Degradation Augmentation (Directional Motion Blur + H.264/JPEG Block Compression + Rain)"
+  ],
+  "trainImages": 11761,
+  "valImages": 1139,
+  "testImages": 2124,
+  "dataBreakdown": {
+    "reg_train_labeled": 888,
+    "reg_train_bg_neg": 86,
+    "reg_video_aug": 360,
+    "asean_eval_heldout": 175,
+    "reg_by_country_train": {
+      "indonesia": 197,
+      "malaysia": 73,
+      "mekong_neighbors": 28,
+      "philippines": 139,
+      "thailand": 83,
+      "uscg_rescue_ref": 26,
+      "vietnam": 342
+    },
+    "sds_train": 1000,
+    "sds_val": 300,
+    "sds_eval": 500,
+    "sds_zoom_crops": 350,
+    "sds_video_aug": 280,
+    "afo_train": 2787,
+    "afo_val": 339,
+    "afo_test": 514,
+    "afo_video_aug": 240,
+    "vis_train": 4800,
+    "vis_val": 500,
+    "vis_test": 1610,
+    "vis_zoom_crops": 550,
+    "vis_video_aug": 420,
+    "boxes": {
+      "0": 111706,
+      "1": 3615,
+      "2": 140392
+    }
+  },
+  "metrics": {
+    "mAP50": 0.8134,
+    "mAP50_95": 0.5178,
+    "precision": 0.8716,
+    "recall": 0.7571
+  },
+  "perClass": {
+    "person": {
+      "mAP50": 0.6404,
+      "mAP50_95": 0.2843,
+      "precision": 0.8062,
+      "recall": 0.5507
+    },
+    "boat": {
+      "mAP50": 0.9781,
+      "mAP50_95": 0.7111,
+      "precision": 0.9317,
+      "recall": 0.9701
+    },
+    "vehicle": {
+      "mAP50": 0.8217,
+      "mAP50_95": 0.5579,
+      "precision": 0.8769,
+      "recall": 0.7504
+    }
+  },
+  "testMetrics": {
+    "mAP50": 0.6639,
+    "mAP50_95": 0.3733,
+    "precision": 0.7524,
+    "recall": 0.6173,
+    "perClass": {
+      "person": {
+        "mAP50": 0.3602,
+        "mAP50_95": 0.1307,
+        "precision": 0.6841,
+        "recall": 0.3086
+      },
+      "boat": {
+        "mAP50": 0.8473,
+        "mAP50_95": 0.4956,
+        "precision": 0.7094,
+        "recall": 0.8299
+      },
+      "vehicle": {
+        "mAP50": 0.7841,
+        "mAP50_95": 0.4935,
+        "precision": 0.8637,
+        "recall": 0.7134
+      }
+    }
+  },
+  "seaDronesSeeHeldOutMetrics": {
+    "evalImages": 500,
+    "mAP50": 0.8409,
+    "mAP50_95": 0.4902,
+    "precision": 0.8673,
+    "recall": 0.798,
+    "perClass": {
+      "person": {
+        "mAP50": 0.7633,
+        "mAP50_95": 0.3431,
+        "precision": 0.8236,
+        "recall": 0.7299
+      },
+      "boat": {
+        "mAP50": 0.9185,
+        "mAP50_95": 0.6374,
+        "precision": 0.911,
+        "recall": 0.8661
+      }
+    }
+  },
+  "v3BaselineComparison": {
+    "v3TestMap50": 0.5988,
+    "v3TestPersonMap50": 0.2978,
+    "v3TestPersonRecall": 0.2642,
+    "deltaTestMap50": 0.0651,
+    "deltaTestPersonMap50": 0.0624,
+    "deltaTestPersonRecall": 0.0444
+  },
+  "classes": {
+    "0": "person",
+    "1": "boat",
+    "2": "vehicle"
+  },
+  "trainedAtUtc": "2026-12-06T09:01:56Z",
+  "onnxFp32SizeMb": 37.97,
+  "onnxCpuLatencyMs": 381.3,
+  "onnxInt8SizeMb": 9.92
+}
